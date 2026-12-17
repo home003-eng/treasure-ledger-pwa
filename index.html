@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d19">
+  <meta name="description" content="沉浸式 RPG 遠征記帳工具：收集金幣、推進主線任務，資料儲存在裝置中。">
+  <title>財寶遠征隊｜記帳冒險</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-label="開啟功能選單" aria-controls="side-drawer" aria-expanded="false"><span></span><span></span><span></span></button>
+      <a class="brand" href="#overview" aria-label="財寶遠征隊首頁" data-home-link>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none"><path d="M22 2.5 39 12.3v19.4L22 41.5 5 31.7V12.3L22 2.5Z" fill="#172442" stroke="#68DCEB" stroke-width="1.5"/><path d="M22 7.5 33.5 22 22 36.5 10.5 22 22 7.5Z" fill="#211E48" stroke="#A78BFA" stroke-width="1.5"/><path d="m22 13 6.8 9-6.8 9-6.8-9 6.8-9Z" fill="#67E4EA" stroke="#FFE09A" stroke-width="1.2"/><path d="m22 13 6.8 9-6.8 2.2V13Z" fill="#C7B6FF" opacity=".8"/><circle cx="22" cy="22" r="2" fill="#FFF4C8"/></svg>
+        </span>
+        <span class="brand-copy"><strong>財寶遠征隊</strong><small>金幣編年史 · 冒險者日誌</small></span>
+      </a>
+      <div class="topbar-spacer"></div>
+      <div class="top-actions">
+        <span class="local-pill"><span class="status-dot"></span> 裝置儲存</span>
+        <button class="button button-primary top-add" id="top-add" type="button"><span class="plus">＋</span> 快速記帳</button>
+      </div>
+    </header>
+
+    <div class="drawer-scrim" id="drawer-scrim"></div>
+    <aside class="side-drawer" id="side-drawer" aria-label="功能選單" aria-hidden="true" inert>
+      <div class="drawer-heading">
+        <div><p class="eyebrow">ADVENTURE MENU</p><strong>遠征功能地圖</strong></div>
+        <button class="icon-button drawer-close" id="drawer-close" type="button" aria-label="關閉選單">×</button>
+      </div>
+      <nav class="drawer-nav" aria-label="主要功能">
+        <div class="drawer-group">
+          <p>🏕️ 冒險基地</p>
+          <button class="nav-link active" data-page="overview" type="button"><span>▦</span><b>首頁總覽</b><small>財務狀況一覽</small></button>
+        </div>
+        <div class="drawer-group">
+          <p>💰 財務管理</p>
+          <button class="nav-link" data-page="ledger" type="button"><span>☷</span><b>帳本紀錄</b><small>搜尋、修改與整理</small></button>
+          <button class="drawer-quick-add" id="drawer-add" type="button"><span>＋</span><b>快速新增記帳</b><small>收入或支出</small></button>
+        </div>
+        <div class="drawer-group">
+          <p>📊 財務情報</p>
+          <button class="nav-link" data-page="analysis" type="button"><span>◒</span><b>收支分析</b><small>趨勢與類別圖表</small></button>
+          <button class="nav-link" data-page="goal" type="button"><span>◇</span><b>存款目標</b><small>進度與任務里程碑</small></button>
+        </div>
+        <div class="drawer-group">
+          <p>🧰 系統管理</p>
+          <button class="nav-link" data-page="data" type="button"><span>▤</span><b>資料管理</b><small>匯入、匯出與備份</small></button>
+          <button class="nav-link" data-page="settings" type="button"><span>⚙</span><b>類別與設定</b><small>管理收入及支出類別</small></button>
+        </div>
+      </nav>
+      <div class="drawer-footer"><span class="status-dot"></span><span>資料儲存在目前裝置</span></div>
+    </aside>
+
+    <main>
+      <section class="page active" id="page-overview" aria-labelledby="overview-title">
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-icon">✦</span> CHAPTER 01 · THE FIRST EXPEDITION · <span id="today-label"></span></p>
+            <h1 id="overview-title">冒險者，下一段旅程由今天開始</h1>
+            <p class="muted intro">收集金幣、解鎖目標，讓每一次選擇都推進你的故事。</p>
+          </div>
+          <div class="season-tag"><span>🧭</span><span>當前章節<br><strong id="month-label"></strong></span></div>
+        </div>
+
+        <div class="summary-grid">
+          <article class="summary-card income-card">
+            <div class="summary-top"><span class="summary-icon">↗</span><span class="summary-caption">本月收入</span></div>
+            <strong class="summary-value" id="month-income">NT$0</strong>
+            <span class="summary-foot">金幣收入 · <span id="income-count">0</span> 筆</span>
+          </article>
+          <article class="summary-card expense-card">
+            <div class="summary-top"><span class="summary-icon">↘</span><span class="summary-caption">本月支出</span></div>
+            <strong class="summary-value" id="month-expense">NT$0</strong>
+            <span class="summary-foot">冒險花費 · <span id="expense-count">0</span> 筆</span>
+          </article>
+          <article class="summary-card balance-card">
+            <div class="summary-top"><span class="summary-icon">⚖</span><span class="summary-caption">本月結餘</span></div>
+            <strong class="summary-value" id="month-balance">NT$0</strong>
+            <span class="summary-foot" id="balance-hint">收入減去支出</span>
+          </article>
+        </div>
+
+        <div class="overview-grid">
+          <section class="panel goal-panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">MAIN QUEST · TREASURE</p><h2>主線任務：存款寶藏</h2></div>
+              <button class="button button-quiet button-small" id="edit-goal" type="button">編輯目標 <span>↗</span></button>
+            </div>
+            <div class="goal-main">
+              <div class="treasure-art" aria-hidden="true"><div class="spark spark-one">✦</div><div class="spark spark-two">✧</div><svg viewBox="0 0 150 120" fill="none"><path d="M25 45h100v58H25z" fill="#A66B3F" stroke="#573D2B" stroke-width="4"/><path d="M18 42h114v18H18z" fill="#D99A50" stroke="#573D2B" stroke-width="4"/><path d="M31 43c0-21 14-33 44-33s44 12 44 33" fill="#E9B85E" stroke="#573D2B" stroke-width="4"/><path d="M62 64h26v39H62z" fill="#E8C16F" stroke="#573D2B" stroke-width="3"/><path d="M69 78h12" stroke="#573D2B" stroke-width="4" stroke-linecap="round"/><path d="m43 37 9-13 8 11m34 0 8-11 9 13" stroke="#FFF1C6" stroke-width="4" stroke-linecap="round"/><path d="M36 78h14m50 0h14" stroke="#D99A50" stroke-width="4" stroke-linecap="round"/></svg></div>
+              <div class="goal-numbers"><span class="muted small-label">目前累積存款</span><strong id="savings-total">NT$0</strong><span class="goal-target">目標 <b id="goal-total">NT$100,000</b></span></div>
+            </div>
+            <div class="progress-meta"><span>任務完成度</span><strong id="goal-percent">0%</strong></div>
+            <div class="progress-track" role="progressbar" aria-label="存款目標達成率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goal-progress"><span id="goal-progress-fill"></span></div>
+            <div class="goal-bottom"><span id="goal-left">距離目標還有 NT$100,000</span><span class="quest-status" id="goal-status">任務進行中 <b>✦</b></span></div>
+            <p class="micro-note">累積存款＝所有已記錄收入－支出（截至今天）。</p>
+          </section>
+
+          <section class="panel recent-panel">
+            <div class="panel-heading"><div><p class="eyebrow">FIELD LOG · LATEST</p><h2>最近探索紀錄</h2></div><button class="text-link" data-go="ledger" type="button">查看全部 <span>→</span></button></div>
+            <div id="recent-list" class="recent-list"><div class="empty-state compact"><span>🗺️</span><strong>旅程準備好了</strong><p>新增第一筆紀錄，開始累積你的財寶。</p></div></div>
+          </section>
+        </div>
+
+        <section class="panel quick-panel">
+          <div class="quick-copy"><span class="quick-badge">DAILY QUEST 01 · SUPPLY RUN</span><h2>為今天的遠征補充補給</h2><p>記錄每一枚金幣的去向，讓你的下一個任務更有把握。</p></div>
+          <button class="button button-dark" id="quick-add" type="button"><span class="plus">＋</span> 記下一筆</button>
+          <span class="quick-decoration" aria-hidden="true">✦</span>
+        </section>
+      </section>
+
+      <section class="page" id="page-ledger" aria-labelledby="ledger-title">
+        <div class="page-heading-row"><div><p class="eyebrow">FIELD JOURNAL · LOGBOOK</p><h1 id="ledger-title">冒險日誌</h1><p class="muted intro">每一筆紀錄，都是你的冒險足跡。</p></div><span class="page-hint">需要新增時，使用右下角快速記帳。</span></div>
+        <section class="panel ledger-panel">
+          <div class="ledger-toolbar">
+            <label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="搜尋項目、類別或關鍵字…" autocomplete="off"><kbd>⌘ K</kbd></label>
+            <div class="filter-row">
+              <label class="filter-control"><span>類別</span><select id="category-filter"><option value="">所有類別</option></select></label>
+              <label class="filter-control"><span>開始日期</span><input id="date-from" type="date"></label>
+              <label class="filter-control"><span>結束日期</span><input id="date-to" type="date"></label>
+              <button class="button button-outline button-small" id="clear-filters" type="button">清除篩選</button>
+            </div>
+          </div>
+          <div class="ledger-result-line"><span id="record-count">共 0 筆紀錄</span><div class="ledger-tools"><button class="button button-outline button-small" id="import-button" type="button">↑ 匯入</button><button class="button button-outline button-small" id="export-csv" type="button">↓ 匯出 CSV</button><button class="button button-outline button-small" id="export-json" type="button">↓ 備份 JSON</button></div></div>
+          <div id="ledger-list" class="ledger-list"><div class="empty-state"><span>📜</span><strong>這本旅誌還是空白的</strong><p>新增第一筆收支，開始你的記帳旅程。</p><button class="button button-primary" id="empty-add" type="button">＋ 新增第一筆</button></div></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-analysis" aria-labelledby="analysis-title">
+        <div class="page-heading-row"><div><p class="eyebrow">TREASURE CODEX · INTELLIGENCE</p><h1 id="analysis-title">財寶情報</h1><p class="muted intro">看見金幣流向，調整下一段旅程的步伐。</p></div><label class="month-picker"><span>分類統計月份</span><input id="analysis-month" type="month"></label></div>
+        <section class="panel chart-panel">
+          <div class="panel-heading"><div><p class="eyebrow">LAST 6 MONTHS</p><h2>近 6 個月收入與支出</h2><p class="muted panel-subtitle">比較每月金幣流入與流出</p></div><div class="chart-legend"><span><i class="legend-dot income-dot"></i>收入</span><span><i class="legend-dot expense-dot"></i>支出</span></div></div>
+          <div id="six-month-chart" class="chart-area"></div>
+          <div id="monthly-balance-strip" class="balance-strip" aria-label="近六個月每月結餘"></div>
+        </section>
+        <div class="pie-grid">
+          <section class="panel chart-panel pie-panel"><div class="panel-heading"><div><p class="eyebrow">INCOME BREAKDOWN</p><h2>收入類別</h2></div><span class="chart-type-tag income-tag">收入</span></div><div id="income-pie" class="pie-chart-area"></div></section>
+          <section class="panel chart-panel pie-panel"><div class="panel-heading"><div><p class="eyebrow">EXPENSE BREAKDOWN</p><h2>支出類別</h2></div><span class="chart-type-tag expense-tag">支出</span></div><div id="expense-pie" class="pie-chart-area"></div></section>
+        </div>
+        <section class="panel chart-panel trend-panel"><div class="panel-heading"><div><p class="eyebrow">SAVINGS TRAIL</p><h2>累積存款趨勢</h2><p class="muted panel-subtitle">觀察近 6 個月結餘累積的變化</p></div><div class="trend-current"><span>目前累積</span><strong id="trend-total">NT$0</strong></div></div><div id="savings-trend-chart" class="chart-area trend-chart-area"></div></section>
+        <p class="analysis-footnote">圖表依照帳本中已記錄的日期與金額即時重算；沒有資料的月份會以 0 顯示。</p>
+      </section>
+
+      <section class="page" id="page-goal" aria-labelledby="goal-page-title">
+        <div class="page-heading-row"><div><p class="eyebrow">MAIN QUEST · THE TREASURE</p><h1 id="goal-page-title">主線任務：存款目標</h1><p class="muted intro">把每月結餘化為前進的力量，逐步完成你的存款任務。</p></div><button class="button button-primary" id="goal-page-edit" type="button">編輯目標 <span>↗</span></button></div>
+        <section class="goal-page-hero panel">
+          <div class="goal-page-copy"><span class="quest-ribbon">✦ 目前遠征任務</span><h2>累積你的下一桶金</h2><p>每一筆收入與支出都會自動反映在存款進度中。</p>
+            <div class="goal-page-progress-meta"><span>任務完成度</span><strong id="goal-page-percent">0%</strong></div>
+            <div class="progress-track large-progress" id="goal-page-progress" role="progressbar" aria-label="存款目標達成率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="goal-page-progress-fill"></span></div>
+            <div class="goal-page-numbers"><div><small>目前累積存款</small><strong id="goal-page-saved">NT$0</strong></div><div><small>目標金額</small><strong id="goal-page-target">NT$100,000</strong></div><div><small>距離目標</small><strong id="goal-page-left">NT$100,000</strong></div></div>
+          </div>
+          <div class="goal-page-art" aria-hidden="true"><div class="goal-orbit">✦</div><div class="goal-treasure">🧰</div><span>YOUR NEXT<br>TREASURE</span></div>
+        </section>
+        <section class="panel milestone-panel"><div class="panel-heading"><div><p class="eyebrow">QUEST MILESTONES</p><h2>遠征里程碑</h2><p class="muted panel-subtitle">達成進度後，逐步解鎖你的財務成就。</p></div></div><div class="milestone-grid" id="milestone-grid"></div></section>
+        <p class="analysis-footnote goal-calculation-note">計算方式：累積存款＝截至今天的收入總額－支出總額。更改或刪除舊紀錄後會自動重算。</p>
+      </section>
+
+      <section class="page" id="page-data" aria-labelledby="data-title">
+        <div class="page-heading-row"><div><p class="eyebrow">INVENTORY · ARCHIVE</p><h1 id="data-title">遠征倉庫</h1><p class="muted intro">備份你的冒險紀錄，或將帳本帶到另一台裝置。</p></div></div>
+        <div class="data-card-grid">
+          <section class="panel data-action-card"><span class="data-card-icon">↓</span><div><h2>匯出帳本 CSV</h2><p>將交易紀錄匯出成試算表可讀取的 CSV 檔案，適合整理與查看明細。</p></div><button class="button button-outline" id="data-export-csv" type="button">匯出 CSV <span>→</span></button></section>
+          <section class="panel data-action-card featured-data-card"><span class="data-card-icon">✧</span><div><h2>完整備份 JSON</h2><p>包含所有交易紀錄與存款目標設定。建議定期備份，也可用於換機搬移。</p></div><button class="button button-primary" id="data-export-json" type="button">下載備份 <span>→</span></button></section>
+          <section class="panel data-action-card"><span class="data-card-icon">↑</span><div><h2>匯入帳本資料</h2><p>支援本工具匯出的 JSON 備份，或包含 date、type、item、category、amount 欄位的 CSV。</p></div><button class="button button-outline" id="data-import" type="button">選擇檔案 <span>→</span></button></section>
+        </div>
+        <section class="panel data-safety-panel"><div class="data-safety-icon">🛡️</div><div><h2>資料安全提醒</h2><p>資料只存在目前瀏覽器的本機儲存空間，不會自動同步到其他裝置。清除瀏覽器資料可能會刪除帳本，請定期下載 JSON 備份。</p><p class="muted small-label" id="data-record-count">目前共有 0 筆記帳紀錄。</p></div></section>
+        <section class="panel danger-zone"><div><h2>清空目前帳本</h2><p>刪除目前裝置中的所有交易紀錄，存款目標與類別設定會保留。此操作無法復原，建議先下載備份。</p></div><button class="button danger-button" id="clear-ledger" type="button">清空帳本</button></section>
+      </section>
+
+      <section class="page" id="page-settings" aria-labelledby="settings-title">
+        <div class="page-heading-row"><div><p class="eyebrow">GUILD CONFIG · SETTINGS</p><h1 id="settings-title">公會設定</h1><p class="muted intro">整理你的收入及支出分類，讓每筆紀錄更符合生活習慣。</p></div></div>
+        <section class="panel category-manager"><div class="panel-heading"><div><p class="eyebrow">CATEGORY MANAGEMENT</p><h2>類別管理</h2><p class="muted panel-subtitle">新增常用類別；已使用的類別無法刪除，以免影響舊帳本紀錄。</p></div></div>
+          <div class="category-add-row"><label class="field"><span>類別類型</span><select id="category-kind"><option value="expense">支出類別</option><option value="income">收入類別</option></select></label><label class="field category-name-field"><span>新類別名稱</span><input id="category-new" type="text" maxlength="20" placeholder="例如：寵物、訂閱服務"></label><button class="button button-primary category-add-button" id="category-add" type="button">＋ 新增類別</button></div>
+          <div class="category-columns"><section><h3>收入類別</h3><div class="category-chip-list" id="income-category-list"></div></section><section><h3>支出類別</h3><div class="category-chip-list" id="expense-category-list"></div></section></div>
+        </section>
+        <section class="panel privacy-panel"><span>🔒</span><div><h2>本機資料模式</h2><p>這是單機使用的 PWA。帳本存在目前裝置與瀏覽器設定檔，不建立帳號、不連接外部資料庫，也不進行雲端同步。</p></div></section>
+      </section>
+    </main>
+    <button class="global-quick-add" id="global-add" type="button" aria-label="快速新增記帳"><span>＋</span><b>記帳</b></button>
+    <footer class="footer"><span>✦ 財寶遠征隊</span><span>你的資料只儲存在這台裝置的瀏覽器中。</span></footer>
+  </div>
+
+  <dialog class="app-dialog" id="transaction-dialog" aria-labelledby="transaction-dialog-title">
+    <form id="transaction-form" novalidate>
+      <div class="dialog-heading"><div><p class="eyebrow">QUEST LOG · NEW ENTRY</p><h2 id="transaction-dialog-title">記錄新的足跡</h2></div><button class="icon-button" type="button" data-close="transaction-dialog" aria-label="關閉">×</button></div>
+      <div class="type-switch" role="group" aria-label="紀錄類型"><button type="button" class="type-option selected income-choice" data-type="income">↗ 收入</button><button type="button" class="type-option expense-choice" data-type="expense">↘ 支出</button></div>
+      <div class="form-grid">
+        <label class="field"><span>日期</span><input id="tx-date" type="date" required></label>
+        <label class="field"><span>類別</span><select id="tx-category" required></select></label>
+        <label class="field field-wide"><span>項目名稱</span><input id="tx-item" type="text" maxlength="60" placeholder="例如：每月薪資、午餐、交通卡加值" required></label>
+        <label class="field field-wide"><span>金額（NT$）</span><div class="amount-input"><span>NT$</span><input id="tx-amount" type="number" inputmode="decimal" min="1" step="1" placeholder="輸入金額" required></div></label>
+      </div>
+      <p class="form-error" id="transaction-error" role="alert"></p>
+      <div class="dialog-actions"><button class="button button-outline" type="button" data-close="transaction-dialog">取消</button><button class="button button-primary" type="submit" id="save-transaction">儲存紀錄 <span>→</span></button></div>
+    </form>
+  </dialog>
+
+  <dialog class="app-dialog goal-dialog" id="goal-dialog" aria-labelledby="goal-dialog-title">
+    <form id="goal-form" novalidate><div class="dialog-heading"><div><p class="eyebrow">SAVINGS QUEST</p><h2 id="goal-dialog-title">設定存款目標</h2></div><button class="icon-button" type="button" data-close="goal-dialog" aria-label="關閉">×</button></div><p class="muted dialog-intro">訂下一個想達成的金額，讓每月結餘成為你的冒險補給。</p><label class="field"><span>存款目標金額（NT$）</span><div class="amount-input"><span>NT$</span><input id="goal-input" type="number" inputmode="decimal" min="1" step="1" required></div></label><p class="form-error" id="goal-error" role="alert"></p><div class="dialog-actions"><button class="button button-outline" type="button" data-close="goal-dialog">取消</button><button class="button button-primary" type="submit">儲存目標 <span>→</span></button></div></form>
+  </dialog>
+  <input id="import-file" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>
