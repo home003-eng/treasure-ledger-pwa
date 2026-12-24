@@ -162,8 +162,8 @@ function renderSettings() {
     const key = type === 'income' ? 'incomeCategories' : 'expenseCategories';
     const list = settings[key] || [];
     $(targetId).innerHTML = list.map(name => {
-      const inUse = transactions.some(record => record.type === type && record.category === name);
-      return `<span class="category-chip">${escapeHTML(name)}${inUse ? '<small>使用中</small>' : `<button type="button" data-remove-category="${escapeHTML(name)}" data-category-type="${type}" aria-label="刪除${escapeHTML(name)}類別">×</button>`}</span>`;
+      const count = transactions.filter(record => record.type === type && record.category === name).length;
+      return `<span class="category-chip"><span class="category-chip-name">${escapeHTML(name)}</span>${count ? `<small>${count} 筆</small>` : ''}<button type="button" data-edit-category="${escapeHTML(name)}" data-category-type="${type}" aria-label="修改${escapeHTML(name)}類別">✎</button><button type="button" data-remove-category="${escapeHTML(name)}" data-category-type="${type}" aria-label="刪除${escapeHTML(name)}類別">×</button></span>`;
     }).join('') || '<span class="muted small-label">尚無類別</span>';
   };
   renderList('income', 'income-category-list'); renderList('expense', 'expense-category-list');
@@ -178,13 +178,34 @@ async function addCategory() {
   try { await persistSettings(); $('category-new').value = ''; renderSettings(); renderFilterOptions(); showToast('類別已新增'); }
   catch (error) { console.error(error); settings[key].pop(); showToast('儲存失敗，請再試一次'); }
 }
+async function renameCategory(type, oldName) {
+  const key = type === 'income' ? 'incomeCategories' : 'expenseCategories';
+  const newName = prompt(`請輸入「${oldName}」的新名稱：`, oldName);
+  if (newName === null) return;
+  const clean = newName.trim();
+  if (!clean) { showToast('類別名稱不可空白'); return; }
+  if (clean.length > 20) { showToast('類別名稱最多 20 個字'); return; }
+  if (clean.toLocaleLowerCase() !== oldName.toLocaleLowerCase() && settings[key].some(x => x.toLocaleLowerCase() === clean.toLocaleLowerCase())) { showToast('這個類別名稱已經存在'); return; }
+  if (clean === oldName) return;
+  const previousSettings = settings;
+  const nextSettings = { ...settings, [key]: settings[key].map(x => x === oldName ? clean : x) };
+  const nextTransactions = transactions.map(record => record.type === type && record.category === oldName ? { ...record, category: clean } : record);
+  try {
+    if (nextTransactions.some((record, i) => record.category !== transactions[i]?.category)) await replaceAllData(nextTransactions, nextSettings);
+    else { settings = nextSettings; await persistSettings(); }
+    renderAll(); showToast('類別名稱與相關紀錄已更新');
+  } catch (error) { console.error(error); settings = previousSettings; showToast('修改失敗，請再試一次'); }
+}
 async function removeCategory(type, name) {
   const key = type === 'income' ? 'incomeCategories' : 'expenseCategories';
-  if (transactions.some(record => record.type === type && record.category === name)) { showToast('這個類別已有紀錄，無法刪除'); return; }
-  if (name === '其他') { showToast('「其他」類別保留作為預設分類'); return; }
-  const previous = [...settings[key]]; settings[key] = settings[key].filter(x => x !== name);
-  try { await persistSettings(); renderSettings(); showToast('類別已刪除'); }
-  catch (error) { console.error(error); settings[key] = previous; renderSettings(); showToast('刪除失敗，請再試一次'); }
+  if (name === '其他') { showToast('「其他」是預設分類，無法刪除'); return; }
+  const inUse = transactions.filter(record => record.type === type && record.category === name).length;
+  const message = inUse ? `「${name}」目前有 ${inUse} 筆舊紀錄。刪除後，舊紀錄仍會保留原本分類名稱，但新增記帳時不再提供此類別。確定刪除嗎？` : `確定刪除「${name}」類別嗎？`;
+  if (!confirm(message)) return;
+  const previousSettings = settings;
+  settings = { ...settings, [key]: settings[key].filter(x => x !== name) };
+  try { await persistSettings(); renderAll(); showToast('類別已刪除；既有紀錄保留原分類'); }
+  catch (error) { console.error(error); settings = previousSettings; renderSettings(); showToast('刪除失敗，請再試一次'); }
 }
 function recentItemHTML(record) {
   const sign = record.type === 'income' ? '+' : '−';
@@ -345,7 +366,7 @@ function bindEvents(){
   $('import-file').addEventListener('change',e=>importFile(e.target.files?.[0]));
   $('category-add').addEventListener('click',addCategory);
   $('category-new').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addCategory();}});
-  document.addEventListener('click',event=>{const btn=event.target.closest('[data-remove-category]');if(btn)removeCategory(btn.dataset.categoryType,btn.dataset.removeCategory);});
+  document.addEventListener('click',event=>{const edit=event.target.closest('[data-edit-category]');if(edit){renameCategory(edit.dataset.categoryType,edit.dataset.editCategory);return;}const remove=event.target.closest('[data-remove-category]');if(remove)removeCategory(remove.dataset.categoryType,remove.dataset.removeCategory);});
   $('clear-ledger').addEventListener('click',async()=>{
     if(!transactions.length){showToast('目前帳本已經是空的');return;}
     if(!confirm(`確定清空全部 ${transactions.length} 筆記帳紀錄嗎？此動作無法復原。建議先下載 JSON 備份。`))return;
