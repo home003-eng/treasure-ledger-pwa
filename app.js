@@ -22,6 +22,7 @@ let settings = { goal: DEFAULT_GOAL, incomeCategories: [...INCOME_CATEGORIES], e
 let currentType = 'income';
 let editingId = null;
 let toastTimer = null;
+let activeRecognition = null;
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -334,6 +335,34 @@ async function removeTransaction(id) {
   if(!confirm(`確定刪除「${record.item}」這筆紀錄嗎？此動作無法復原。`))return;
   try{transactions=transactions.filter(x=>x.id!==id);await deletePersistedTransaction(id);renderAll();showToast('紀錄已刪除');}catch(error){console.error(error);showToast('刪除失敗，請再試一次');}
 }
+function parseSpokenRecord(transcript) {
+  const source=String(transcript||'').trim();
+  const type=/(收入|薪資|薪水|獎金|投資|退款|收到|領到|入帳|賺了|賺到)/.test(source)?'income':'expense';
+  const unit=source.match(/(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:新台幣|台幣|元|塊錢|塊)/);
+  const nums=[...source.matchAll(/\\d[\\d,]*(?:\\.\\d+)?/g)];
+  const amountText=unit?.[1]||nums.at(-1)?.[0]||'';
+  const amount=amountText?Number(amountText.replace(/,/g,'')):null;
+  const categories=type==='income'?settings.incomeCategories:settings.expenseCategories;
+  let category=categories.find(name=>name!=='其他'&&source.includes(name));
+  const rules=type==='income'?[[/薪水|薪資|月薪|工資/,'薪資'],[/獎金|年終|紅包/,'獎金'],[/投資|股息|利息|配息/,'投資'],[/兼職|接案|外快/,'兼職'],[/退款|退費/,'退款']]:[[/早餐|午餐|晚餐|宵夜|便當|餐|咖啡|飲料|食物|吃飯/,'飲食'],[/捷運|公車|計程車|高鐵|火車|加油|停車|交通/,'交通'],[/房租|房貸|水電|瓦斯|居住/,'居住'],[/購物|衣服|鞋|網購|百貨|日用品/,'購物'],[/電影|遊戲|娛樂|唱歌|展覽/,'娛樂'],[/看診|醫院|藥|醫療|掛號/,'醫療'],[/課程|書籍|學習|教材/,'學習'],[/旅遊|住宿|機票|旅行/,'旅遊']];
+  if(!category){const match=rules.find(([pattern])=>pattern.test(source));if(match)category=categories.find(name=>name===match[1]);}
+  if(!category)category=categories.includes('其他')?'其他':(categories[0]||'');
+  let item=source;if(amountText){const i=item.lastIndexOf(amountText);if(i>=0)item=item.slice(0,i)+item.slice(i+amountText.length);}
+  item=item.replace(/(新台幣|台幣|元|塊錢|塊)/g,'').replace(/今天|今日|昨天|昨日|前天/g,'').replace(/花了|花費|支出|買了|消費|支付|付了|收入|收到|領到|賺了|賺到|入帳|金額是|金額為/g,'').replace(/[，。,.、！!？?]/g,' ').trim().replace(/\\s+/g,' ');
+  let date=todayISO();if(/前天/.test(source)){const d=new Date();d.setDate(d.getDate()-2);date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}else if(/昨天|昨日/.test(source)){const d=new Date();d.setDate(d.getDate()-1);date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+  return {type,date,item:item||source,amount:Number.isFinite(amount)&&amount>0?amount:null,category};
+}
+function startVoiceRecognition(){
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition,status=$('voice-status'),button=$('voice-start');
+  if(!Recognition){status.textContent='目前瀏覽器不支援語音辨識，請使用最新版 Chrome 或 Edge，亦可直接手動輸入。';showToast('此瀏覽器暫不支援語音記帳');return;}
+  if(activeRecognition){activeRecognition.stop();return;}
+  const recognition=new Recognition();activeRecognition=recognition;recognition.lang='zh-TW';recognition.interimResults=false;recognition.maxAlternatives=1;
+  button.textContent='■ 停止聆聽';button.classList.add('listening');status.textContent='正在聆聽，請說出項目與金額，例如：「今天午餐 120 元」。';
+  recognition.onresult=event=>{const transcript=event.results?.[0]?.[0]?.transcript||'';if(!transcript.trim()){status.textContent='沒有辨識到內容，請再試一次。';return;}const p=parseSpokenRecord(transcript);setType(p.type);$('tx-date').value=p.date;$('tx-item').value=p.item;$('tx-amount').value=p.amount??'';fillCategorySelect(p.category);status.textContent=`辨識內容：「${transcript}」已填入表單。請檢查日期、收支類型、項目、金額及分類，確認後再按「儲存紀錄」。${p.amount?'':'未辨識到金額，請自行補上。'}`;$('tx-item').focus();};
+  recognition.onerror=event=>{const m={'not-allowed':'麥克風權限未開啟，請在瀏覽器網址列允許麥克風。','no-speech':'沒有聽到語音，請靠近麥克風再試一次。','network':'語音辨識服務連線失敗，請檢查網路後重試。'};status.textContent=m[event.error]||`語音辨識遇到問題（${event.error}），請再試一次。`;};
+  recognition.onend=()=>{activeRecognition=null;button.textContent='🎙 開始語音記帳';button.classList.remove('listening');};
+  try{recognition.start();}catch(error){activeRecognition=null;button.textContent='🎙 開始語音記帳';button.classList.remove('listening');status.textContent='無法啟動麥克風，請稍後再試。';}
+}
 function openGoalDialog() {$('goal-input').value=settings.goal;$('goal-error').textContent='';$('goal-dialog').showModal();}
 async function saveGoal(event){event.preventDefault();const goal=Number($('goal-input').value);if(!Number.isFinite(goal)||goal<=0){$('goal-error').textContent='請輸入大於 0 的目標金額。';return;}settings.goal=goal;try{await persistSettings();$('goal-dialog').close();renderOverview();renderAnalysis();renderGoalPage();showToast('存款目標已更新');}catch(error){console.error(error);$('goal-error').textContent='無法儲存目標，請再試一次。';}}
 function csvEscape(value){const s=String(value??'');return /[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;}
@@ -365,6 +394,7 @@ function bindEvents(){
   ['import-button','data-import'].forEach(id=>$(id).addEventListener('click',()=>$('import-file').click()));
   $('import-file').addEventListener('change',e=>importFile(e.target.files?.[0]));
   $('category-add').addEventListener('click',addCategory);
+  $('voice-start').addEventListener('click',startVoiceRecognition);
   $('category-new').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addCategory();}});
   document.addEventListener('click',event=>{const edit=event.target.closest('[data-edit-category]');if(edit){renameCategory(edit.dataset.categoryType,edit.dataset.editCategory);return;}const remove=event.target.closest('[data-remove-category]');if(remove)removeCategory(remove.dataset.categoryType,remove.dataset.removeCategory);});
   $('clear-ledger').addEventListener('click',async()=>{
