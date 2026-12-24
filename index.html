@@ -174,7 +174,7 @@
 
       <section class="page" id="page-settings" aria-labelledby="settings-title">
         <div class="page-heading-row"><div><p class="eyebrow">GUILD CONFIG · SETTINGS</p><h1 id="settings-title">公會設定</h1><p class="muted intro">整理你的收入及支出分類，讓每筆紀錄更符合生活習慣。</p></div></div>
-        <section class="panel category-manager"><div class="panel-heading"><div><p class="eyebrow">CATEGORY MANAGEMENT</p><h2>類別管理</h2><p class="muted panel-subtitle">新增常用類別；已使用的類別無法刪除，以免影響舊帳本紀錄。</p></div></div>
+        <section class="panel category-manager"><div class="panel-heading"><div><p class="eyebrow">CATEGORY MANAGEMENT</p><h2>類別管理</h2><p class="muted panel-subtitle">新增常用類別；可自行新增、修改與刪除；刪除類別不會刪除舊紀錄，舊紀錄仍保留原分類名稱。</p></div></div>
           <div class="category-add-row"><label class="field"><span>類別類型</span><select id="category-kind"><option value="expense">支出類別</option><option value="income">收入類別</option></select></label><label class="field category-name-field"><span>新類別名稱</span><input id="category-new" type="text" maxlength="20" placeholder="例如：寵物、訂閱服務"></label><button class="button button-primary category-add-button" id="category-add" type="button">＋ 新增類別</button></div>
           <div class="category-columns"><section><h3>收入類別</h3><div class="category-chip-list" id="income-category-list"></div></section><section><h3>支出類別</h3><div class="category-chip-list" id="expense-category-list"></div></section></div>
         </section>
@@ -189,6 +189,10 @@
     <form id="transaction-form" novalidate>
       <div class="dialog-heading"><div><p class="eyebrow">QUEST LOG · NEW ENTRY</p><h2 id="transaction-dialog-title">記錄新的足跡</h2></div><button class="icon-button" type="button" data-close="transaction-dialog" aria-label="關閉">×</button></div>
       <div class="type-switch" role="group" aria-label="紀錄類型"><button type="button" class="type-option selected income-choice" data-type="income">↗ 收入</button><button type="button" class="type-option expense-choice" data-type="expense">↘ 支出</button></div>
+      <section class="voice-entry-panel" aria-label="語音記帳">
+        <button class="button button-outline voice-start" id="voice-start" type="button">🎙 開始語音記帳</button>
+        <div class="voice-entry-copy"><strong>語音快速填寫</strong><p id="voice-status" aria-live="polite">例如說：「今天午餐 120 元」或「昨天收到薪水 35,000 元」。辨識後請確認內容再儲存。</p></div>
+      </section>
       <div class="form-grid">
         <label class="field"><span>日期</span><input id="tx-date" type="date" required></label>
         <label class="field"><span>類別</span><select id="tx-category" required></select></label>
